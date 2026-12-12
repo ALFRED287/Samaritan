@@ -1,0 +1,11 @@
+{
+  "dependencies": {
+    "pg": "^8.23.1"
+  },
+  "devDependencies": {
+    "prisma": "^8.0.0-rc.43"
+  },
+  "scripts": {
+    "postinstall": "prisma skills sync || exit 0"
+  }
+}

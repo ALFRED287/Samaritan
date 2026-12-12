@@ -1,0 +1,50 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [api, shared, web, mobile]
+    defaults:
+      run:
+        working-directory: Samaritan/${{ matrix.project }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: Samaritan/${{ matrix.project }}/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Lint
+        if: matrix.project == 'web'
+        run: npm run lint
+
+      - name: Type-check
+        if: matrix.project == 'web' || matrix.project == 'mobile'
+        run: npm exec -- tsc --noEmit
+
+      - name: Test
+        run: |
+          if find . \
+            -path './node_modules' -prune -o \
+            -path './.next' -prune -o \
+            -type f \( -name '*.test.*' -o -name '*.spec.*' \) \
+            -print -quit | grep -q .; then
+            npm test
+          else
+            echo "::notice::No test files found for ${{ matrix.project }}; skipping."
+          fi
