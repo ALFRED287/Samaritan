@@ -1,18 +1,23 @@
-import { config } from "./config";
-import { logger } from "./logger";
-import { createApp } from "./app";
+import { createApp } from "./app.js";
+import { config } from "./config.js";
+import { logger } from "./logger.js";
+import { disconnectDatabase } from "./db.js";
 
 const app = createApp();
-
 const server = app.listen(config.PORT, () => {
-  logger.info(`Samaritan API listening on port ${config.PORT} (${config.NODE_ENV})`);
+  logger.info({ port: config.PORT }, "Samaritan API listening");
 });
 
-function shutdown(signal: string) {
-  logger.info(`${signal} received, shutting down`);
-  server.close(() => process.exit(0));
-  setTimeout(() => process.exit(1), 10_000).unref();
-}
+let shuttingDown = false;
+const shutdown = async (signal: string) => {
+  if (shuttingDown) return;
+  shuttingDown = true;
+  logger.info({ signal }, "Shutting down");
+  server.close(async () => {
+    await disconnectDatabase();
+    process.exit(0);
+  });
+};
 
-process.on("SIGTERM", () => shutdown("SIGTERM"));
-process.on("SIGINT", () => shutdown("SIGINT"));
+process.on("SIGINT", () => void shutdown("SIGINT"));
+process.on("SIGTERM", () => void shutdown("SIGTERM"));

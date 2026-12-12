@@ -1,16 +1,24 @@
 export class AppError extends Error {
   constructor(
-    public statusCode: number,
+    public readonly statusCode: number,
+    public readonly code: string,
     message: string,
-    public code: string = "APP_ERROR"
   ) {
     super(message);
-    this.name = "AppError";
   }
 }
 
-export const badRequest = (msg: string, code = "BAD_REQUEST") => new AppError(400, msg, code);
-export const unauthorized = (msg = "Unauthorized", code = "UNAUTHORIZED") => new AppError(401, msg, code);
-export const forbidden = (msg = "Forbidden", code = "FORBIDDEN") => new AppError(403, msg, code);
-export const notFound = (msg = "Not found", code = "NOT_FOUND") => new AppError(404, msg, code);
-export const conflict = (msg: string, code = "CONFLICT") => new AppError(409, msg, code);
+export const badRequest = (code: string, message: string) =>
+  new AppError(400, code, message);
+
+export const unauthorized = (code: string, message: string) =>
+  new AppError(401, code, message);
+
+export const forbidden = (code: string, message: string) =>
+  new AppError(403, code, message);
+
+export const conflict = (code: string, message: string) =>
+  new AppError(409, code, message);
+
+export const tooManyRequests = (code: string, message: string) =>
+  new AppError(429, code, message);

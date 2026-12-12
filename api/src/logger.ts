@@ -1,8 +1,9 @@
 import pino from "pino";
-import { config } from "./config";
+import { config } from "./config.js";
 
 export const logger = pino({
-  level: config.NODE_ENV === "test" ? "silent" : "info",
+  level: process.env.LOG_LEVEL ?? "info",
+  enabled: config.NODE_ENV !== "test",
   transport:
     config.NODE_ENV === "development"
       ? { target: "pino-pretty", options: { colorize: true } }

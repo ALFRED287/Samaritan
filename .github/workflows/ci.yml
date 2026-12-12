@@ -4,47 +4,43 @@ on:
   push:
   pull_request:
 
-permissions:
-  contents: read
-
 jobs:
-  checks:
+  api:
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        project: [api, shared, web, mobile]
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: samaritan
+          POSTGRES_PASSWORD: test-password
+          POSTGRES_DB: samaritan_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U samaritan -d samaritan_test"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
+    env:
+      NODE_ENV: test
+      DATABASE_URL: postgresql://samaritan:test-password@localhost:5432/samaritan_test
+      PORT: "3000"
+      JWT_ACCESS_SECRET: test-access-secret-with-at-least-32-chars
+      JWT_REFRESH_SECRET: test-refresh-secret-with-at-least-32-chars
+      CORS_ORIGINS: http://localhost:3000
     defaults:
       run:
-        working-directory: Samaritan/${{ matrix.project }}
+        working-directory: api
     steps:
       - uses: actions/checkout@v4
-
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 20
           cache: npm
-          cache-dependency-path: Samaritan/${{ matrix.project }}/package-lock.json
-
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Lint
-        if: matrix.project == 'web'
-        run: npm run lint
-
-      - name: Type-check
-        if: matrix.project == 'web' || matrix.project == 'mobile'
-        run: npm exec -- tsc --noEmit
-
-      - name: Test
-        run: |
-          if find . \
-            -path './node_modules' -prune -o \
-            -path './.next' -prune -o \
-            -type f \( -name '*.test.*' -o -name '*.spec.*' \) \
-            -print -quit | grep -q .; then
-            npm test
-          else
-            echo "::notice::No test files found for ${{ matrix.project }}; skipping."
-          fi
+          cache-dependency-path: api/package-lock.json
+      - run: npm ci
+      - run: npm run db:generate
+      - run: npm run db:deploy
+      - run: npm run lint
+      - run: npm run build
+      - run: npm test
