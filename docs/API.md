@@ -6,7 +6,12 @@ All error responses use:
 { "error": { "code": "ERROR_CODE", "message": "Human-readable message" } }
 ```
 
-## POST /auth/register
+Authentication routes are rate-limited. Passwords must contain at least eight
+characters, including a letter and a number. Phone numbers accept Tanzanian
+national (`07...` or `7...`) and international (`255...` or `+255...`) formats;
+responses use E.164.
+
+## `POST /auth/register`
 
 Request:
 
@@ -14,74 +19,115 @@ Request:
 {"fullName":"Asha M.","phone":"0712345678","email":"asha@example.com","password":"Password1"}
 ```
 
-Response `201`:
+Response `201` (the password hash is never returned):
 
 ```json
-{"user":{"id":"uuid","fullName":"Asha M.","phone":"+255712345678","email":"asha@example.com","role":"USER","phoneVerifiedAt":null,"status":"ACTIVE"}}
+{"user":{"id":"uuid","fullName":"Asha M.","phone":"+255712345678","email":"asha@example.com","role":"USER","phoneVerifiedAt":null,"status":"ACTIVE","createdAt":"2026-01-01T10:00:00.000Z","updatedAt":"2026-01-01T10:00:00.000Z"}}
 ```
 
-## POST /auth/verify-phone
+Errors: `400 VALIDATION_ERROR` or `400 INVALID_PHONE`; `409 USER_EXISTS` for a duplicate phone or email.
+
+## `POST /auth/verify-phone`
 
 ```json
 {"phone":"+255712345678","code":"123456"}
 ```
 
-## POST /auth/resend-otp
+Response `200`: `{"verified":true}`.
+
+Errors: `400 VALIDATION_ERROR` or `400 INVALID_OTP`; `429 OTP_ATTEMPTS_EXCEEDED` after five incorrect attempts.
+
+## `POST /auth/resend-otp`
 
 ```json
 {"phone":"+255712345678","purpose":"PHONE_VERIFY"}
 ```
 
-Purpose may be `PHONE_VERIFY` or `PASSWORD_RESET`.
+Purpose may be `PHONE_VERIFY` or `PASSWORD_RESET`. Response `200`:
+`{"sent":true}` (also returned when the phone is not registered).
 
-## POST /auth/login
+Errors: `400 VALIDATION_ERROR` or `400 INVALID_PHONE`; `429 OTP_COOLDOWN` if requested within 60 seconds.
+
+## `POST /auth/login`
 
 ```json
 {"phone":"+255712345678","password":"Password1"}
 ```
 
-Success returns `accessToken`, `refreshToken`, and `user`. Login failures use `INVALID_CREDENTIALS`.
+Response `200` returns `accessToken`, `refreshToken`, and the public `user`.
 
-## POST /auth/refresh
+```json
+{"accessToken":"<jwt>","refreshToken":"<opaque-token>","user":{"id":"uuid","fullName":"Asha M.","phone":"+255712345678","email":"asha@example.com","role":"USER","phoneVerifiedAt":"2026-01-01T10:01:00.000Z","status":"ACTIVE","createdAt":"2026-01-01T10:00:00.000Z","updatedAt":"2026-01-01T10:01:00.000Z"}}
+```
+
+Errors: `400 VALIDATION_ERROR`; `401 INVALID_CREDENTIALS` for an unknown phone or wrong password; `401 PHONE_NOT_VERIFIED` or `401 ACCOUNT_SUSPENDED` otherwise.
+
+## `POST /auth/refresh`
 
 ```json
 {"refreshToken":"..."}
 ```
 
-Returns a new access token, refresh token, and user.
+Response `200` returns a new access token, rotated refresh token, and `user`.
 
-## POST /auth/logout
+```json
+{"accessToken":"<new-jwt>","refreshToken":"<new-opaque-token>","user":{"id":"uuid","fullName":"Asha M.","phone":"+255712345678","email":"asha@example.com","role":"USER","phoneVerifiedAt":"2026-01-01T10:01:00.000Z","status":"ACTIVE","createdAt":"2026-01-01T10:00:00.000Z","updatedAt":"2026-01-01T10:01:00.000Z"}}
+```
+
+Errors: `400 VALIDATION_ERROR`; `401 INVALID_REFRESH_TOKEN` for invalid, expired, or revoked tokens. Reuse of a revoked token revokes all active refresh tokens for that user.
+
+## `POST /auth/logout`
 
 ```json
 {"refreshToken":"..."}
 ```
 
-Logout is idempotent.
+Response `200`: `{"loggedOut":true}`. Logout is idempotent, including for unknown tokens.
 
-## POST /auth/forgot-password
+Errors: `400 VALIDATION_ERROR`.
+
+## `POST /auth/forgot-password`
 
 ```json
 {"phone":"+255712345678"}
 ```
 
-The response is the same whether or not the account exists.
+Response `200`: `{"sent":true}` whether or not the account exists.
 
-## POST /auth/reset-password
+Errors: `400 VALIDATION_ERROR`.
+
+## `POST /auth/reset-password`
 
 ```json
 {"phone":"+255712345678","code":"123456","newPassword":"NewPassword1"}
 ```
 
-This consumes the OTP and revokes all refresh tokens.
+Response `200`: `{"reset":true}`. This consumes the OTP and revokes all refresh tokens.
 
-## GET /users/me
+Errors: `400 VALIDATION_ERROR` or `400 INVALID_OTP`; `429 OTP_ATTEMPTS_EXCEEDED`.
+
+## `GET /users/me`
 
 Requires `Authorization: Bearer <access-token>`.
 
-## PATCH /users/me
+Response `200`: `{"user":{...}}` containing the public user profile.
+
+```json
+{"user":{"id":"uuid","fullName":"Asha M.","phone":"+255712345678","email":"asha@example.com","role":"USER","phoneVerifiedAt":"2026-01-01T10:01:00.000Z","status":"ACTIVE","createdAt":"2026-01-01T10:00:00.000Z","updatedAt":"2026-01-01T10:01:00.000Z"}}
+```
+
+Errors: `401 UNAUTHORIZED` for a missing, invalid, expired, or suspended-user token.
+
+## `PATCH /users/me`
 
 ```json
 {"fullName":"Asha Mohammed","email":"asha@example.com"}
 ```
 
-Phone changes are not supported.
+Response `200`: `{"user":{...}}` containing the updated public profile. At least one of `fullName` or `email` is required; phone changes are not supported.
+
+```json
+{"user":{"id":"uuid","fullName":"Asha Mohammed","phone":"+255712345678","email":"asha@example.com","role":"USER","phoneVerifiedAt":"2026-01-01T10:01:00.000Z","status":"ACTIVE","createdAt":"2026-01-01T10:00:00.000Z","updatedAt":"2026-01-01T10:02:00.000Z"}}
+```
+
+Errors: `400 VALIDATION_ERROR`; `401 UNAUTHORIZED`; `409 EMAIL_EXISTS`.
