@@ -9,7 +9,15 @@ export function createAccessToken(payload: AccessPayload): string {
 }
 
 export function verifyAccessToken(token: string): AccessPayload {
-  return jwt.verify(token, config.JWT_ACCESS_SECRET) as AccessPayload;
+  const payload = jwt.verify(token, config.JWT_ACCESS_SECRET);
+  if (
+    typeof payload === "string" ||
+    typeof payload.sub !== "string" ||
+    (payload.role !== "USER" && payload.role !== "ADMIN")
+  ) {
+    throw new Error("INVALID_ACCESS_TOKEN");
+  }
+  return { sub: payload.sub, role: payload.role };
 }
 
 export function createRefreshToken(): string {

@@ -190,18 +190,43 @@ export function createAuthService(sms: SmsProvider) {
       const user = await prisma.user.findUnique({ where: { id: stored.userId } });
       if (!user || user.status !== "ACTIVE") throw unauthorized("INVALID_REFRESH_TOKEN", "Invalid refresh token");
 
-      await prisma.refreshToken.update({
-        where: { id: stored.id },
-        data: { revokedAt: new Date() },
-      });
       const newToken = createRefreshToken();
-      await prisma.refreshToken.create({
-        data: {
-          userId: user.id,
-          tokenHash: hashToken(newToken),
-          expiresAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
-        },
+      const now = new Date();
+      const rotated = await prisma.$transaction(async (transaction) => {
+        const revoked = await transaction.refreshToken.updateMany({
+          where: {
+            id: stored.id,
+            revokedAt: null,
+            expiresAt: { gt: now },
+          },
+          data: { revokedAt: now },
+        });
+
+        if (revoked.count !== 1) {
+          const current = await transaction.refreshToken.findUnique({
+            where: { id: stored.id },
+          });
+          if (current?.revokedAt) {
+            await transaction.refreshToken.updateMany({
+              where: { userId: user.id, revokedAt: null },
+              data: { revokedAt: now },
+            });
+          }
+          return false;
+        }
+
+        await transaction.refreshToken.create({
+          data: {
+            userId: user.id,
+            tokenHash: hashToken(newToken),
+            expiresAt: new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000),
+          },
+        });
+        return true;
       });
+      if (!rotated) {
+        throw unauthorized("INVALID_REFRESH_TOKEN", "Invalid refresh token");
+      }
       return {
         accessToken: createAccessToken({ sub: user.id, role: user.role }),
         refreshToken: newToken,
