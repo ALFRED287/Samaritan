@@ -1,12 +1,5 @@
 import request from "supertest";
-import { describe, expect, it, vi } from "vitest";
-
-vi.mock("../src/db.js", () => ({
-  prisma: {
-    $queryRaw: vi.fn(async () => [{ "?column?": 1 }]),
-  },
-  disconnectDatabase: vi.fn(async () => undefined),
-}));
+import { describe, expect, it } from "vitest";
 
 const { createApp } = await import("../src/app.js");
 const app = createApp();
