@@ -1,0 +1,104 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  USER
+  ADMIN
+}
+
+enum CampaignStatus {
+  DRAFT
+  PENDING_REVIEW
+  ACTIVE
+  PAUSED
+  COMPLETED
+  REJECTED
+}
+
+enum PaymentStatus {
+  PENDING
+  SUCCESS
+  FAILED
+}
+
+enum PayoutStatus {
+  REQUESTED
+  APPROVED
+  PAID
+  REJECTED
+}
+
+model User {
+  id           String     @id @default(uuid())
+  phone        String     @unique
+  fullName     String?
+  nidaVerified Boolean    @default(false)
+  role         Role       @default(USER)
+  language     String     @default("sw")
+  createdAt    DateTime   @default(now())
+  campaigns    Campaign[]
+}
+
+model OtpCode {
+  id        String   @id @default(uuid())
+  phone     String
+  codeHash  String
+  expiresAt DateTime
+  attempts  Int      @default(0)
+  createdAt DateTime @default(now())
+
+  @@index([phone])
+}
+
+model Campaign {
+  id           String         @id @default(uuid())
+  organizerId  String
+  organizer    User           @relation(fields: [organizerId], references: [id])
+  title        String
+  story        String
+  category     String
+  goalAmount   BigInt
+  raisedAmount BigInt         @default(0)
+  status       CampaignStatus @default(DRAFT)
+  deadline     DateTime?
+  createdAt    DateTime       @default(now())
+  donations    Donation[]
+  payouts      Payout[]
+}
+
+model Donation {
+  id          String        @id @default(uuid())
+  campaignId  String
+  campaign    Campaign      @relation(fields: [campaignId], references: [id])
+  donorName   String?
+  donorPhone  String?
+  donorEmail  String?
+  amount      BigInt
+  provider    String
+  providerRef String?       @unique
+  status      PaymentStatus @default(PENDING)
+  createdAt   DateTime      @default(now())
+}
+
+model Payout {
+  id         String       @id @default(uuid())
+  campaignId String
+  campaign   Campaign     @relation(fields: [campaignId], references: [id])
+  amount     BigInt
+  fee        BigInt
+  status     PayoutStatus @default(REQUESTED)
+  createdAt  DateTime     @default(now())
+}
+
+model LedgerEntry {
+  id        String   @id @default(uuid())
+  type      String
+  amount    BigInt
+  refId     String
+  createdAt DateTime @default(now())
+}

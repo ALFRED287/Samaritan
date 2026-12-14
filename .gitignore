@@ -1,0 +1,21 @@
+# env and secrets
+.env
+.env.*
+!.env.example
+
+# node
+node_modules/
+dist/
+coverage/
+.expo/
+.next/
+
+# docker data and OS/editor
+pgdata/
+.DS_Store
+.vscode/
+
+.agents/
+.claude/
+.cursor/
+.devin/
