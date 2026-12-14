@@ -38,3 +38,11 @@ The consistent response format is:
 ## Running
 
 Copy `.env.example` to `.env`, start Docker Compose, install API dependencies, generate Prisma, apply migrations, and run `npm run dev` inside `api`. Set `TEST_DATABASE_URL` to the separate test database before running `npm test`.
+
+## Repository layout (transitional)
+
+- `api/`: current API (auth, users, Prisma schema, CI-tested). Target backend.
+- `Samaritan/api`: earlier donations prototype (campaigns, Selcom checkout, ledger). Not yet joined to `api/`.
+- `Samaritan/mobile`, `Samaritan/web`, `Samaritan/shared`: Expo app, Next.js app and shared package from the initial setup. Not covered by CI yet.
+
+Planned: move the donations code into `api/` against the shared `User` model, then promote `mobile/` and `web/` to the repo root.
