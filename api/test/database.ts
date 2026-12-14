@@ -5,6 +5,13 @@ import dotenv from "dotenv";
 
 const apiDirectory = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
+export function assertTestDatabaseName(databaseUrl: string): void {
+  const databaseName = decodeURIComponent(new URL(databaseUrl).pathname.slice(1));
+  if (!databaseName.endsWith("_test")) {
+    throw new Error("TEST_DATABASE_URL database name must end with _test");
+  }
+}
+
 function getTestEnvironment(): NodeJS.ProcessEnv {
   dotenv.config({
     path: path.resolve(apiDirectory, "..", ".env"),
@@ -22,6 +29,8 @@ function getTestEnvironment(): NodeJS.ProcessEnv {
     derivedUrl.pathname = "/samaritan_test";
     testDatabaseUrl = derivedUrl.toString();
   }
+
+  assertTestDatabaseName(testDatabaseUrl);
 
   if (new URL(testDatabaseUrl).pathname === new URL(developmentDatabaseUrl).pathname) {
     throw new Error("TEST_DATABASE_URL must point to a database separate from DATABASE_URL");
