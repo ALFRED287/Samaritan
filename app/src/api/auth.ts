@@ -3,7 +3,7 @@ import { request } from './client';
 export type User = {
   id: string;
   fullName: string;
-  phone: string;
+  phone: string | null;
   email: string | null;
   role: 'USER' | 'ADMIN';
   phoneVerifiedAt: string | null;
@@ -42,4 +42,8 @@ export const authApi = {
       code,
       newPassword,
     }),
+  google: (idToken: string) =>
+    request<Session>('/auth/google', { idToken }),
+  facebook: (accessToken: string) =>
+    request<Session>('/auth/facebook', { accessToken }),
 };

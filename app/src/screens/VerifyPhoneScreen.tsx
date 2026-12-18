@@ -82,7 +82,7 @@ export function VerifyPhoneScreen({
           <Text style={styles.footerText}>Resend code in {wait}s</Text>
         ) : (
           <Text style={styles.footerText}>
-            Didn't get a code?{' '}
+            Didn&apos;t get a code?{' '}
             <Text
               style={styles.link}
               onPress={resend}

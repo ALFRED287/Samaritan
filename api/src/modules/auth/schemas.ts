@@ -38,3 +38,6 @@ export const resetPasswordSchema = z.object({
   code: z.string().regex(/^\d{6}$/),
   newPassword: passwordSchema,
 });
+
+export const googleSchema = z.object({ idToken: z.string().min(20) });
+export const facebookSchema = z.object({ accessToken: z.string().min(20) });

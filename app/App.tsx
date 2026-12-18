@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Platform, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -12,6 +12,7 @@ import { VerifyPhoneScreen } from './src/screens/VerifyPhoneScreen';
 import { ForgotPasswordScreen } from './src/screens/ForgotPasswordScreen';
 import { LegalScreen } from './src/screens/LegalScreen';
 import { HomeScreen } from './src/screens/HomeScreen';
+import { useSocialLogin } from './src/auth/useSocialLogin';
 
 type Route =
   | { name: 'login' }
@@ -21,22 +22,35 @@ type Route =
   | { name: 'legal'; kind: 'terms' | 'privacy' };
 
 function Root() {
-  const { status, signIn } = useAuth();
+  const { status, signIn, signInWithSocial } = useAuth();
   const [route, setRoute] = useState<Route>({ name: 'login' });
   const [notice, setNotice] = useState('');
 
-  const say = (message: string) => {
+  const say = useCallback((message: string) => {
     setNotice(message);
     setTimeout(() => setNotice(''), 4000);
-  };
+  }, []);
   const guest = () =>
     say('Guest browsing arrives with the campaigns phase.');
-  const social = (provider: string) =>
-    say(
-      provider === 'apple'
-        ? 'Apple sign-in is coming soon.'
-        : 'Social login connects in step 2D.',
-    );
+  const handleSocialToken = useCallback(
+    async (provider: 'google' | 'facebook', token: string) => {
+      try {
+        await signInWithSocial(provider, token);
+      } catch (error) {
+        say(
+          error instanceof Error
+            ? error.message
+            : 'Sign-in failed. Please try again.',
+        );
+      }
+    },
+    [say, signInWithSocial],
+  );
+
+  const social = useSocialLogin({
+    onToken: handleSocialToken,
+    onError: say,
+  });
 
   if (status === 'loading') {
     return (

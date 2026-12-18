@@ -17,6 +17,10 @@ type Ctx = {
   user: User | null;
   getAccessToken: () => string | null;
   signIn: (phone: string, password: string) => Promise<void>;
+  signInWithSocial: (
+    provider: 'google' | 'facebook',
+    token: string,
+  ) => Promise<void>;
   signOut: () => Promise<void>;
 };
 
@@ -64,6 +68,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     signIn: async (phone, password) => {
       await apply(await authApi.login(phone, password));
     },
+    signInWithSocial: async (provider, token) =>
+      apply(
+        provider === 'google'
+          ? await authApi.google(token)
+          : await authApi.facebook(token),
+      ),
     signOut: async () => {
       const refreshToken = session.current?.refreshToken;
       session.current = null;

@@ -14,7 +14,7 @@ export function HomeScreen() {
       <View style={styles.wrap}>
         <Text style={styles.title}>Welcome, {firstName}</Text>
         <Text style={styles.sub}>
-          You're signed in. Campaigns arrive in the next phase.
+          You&apos;re signed in. Campaigns arrive in the next phase.
         </Text>
         <PrimaryButton title="Log out" onPress={signOut} />
       </View>

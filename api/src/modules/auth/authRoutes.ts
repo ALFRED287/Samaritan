@@ -12,7 +12,10 @@ import {
   resendOtpSchema,
   resetPasswordSchema,
   verifyPhoneSchema,
+  facebookSchema,
+  googleSchema,
 } from "./schemas.js";
+import { socialAuth } from "./socialAuth.js";
 
 const sms = new ConsoleSmsProvider();
 const auth = createAuthService(sms);
@@ -34,6 +37,7 @@ const otpLimit = createRateLimit();
 const refreshLimit = createRateLimit();
 const forgotLimit = createRateLimit();
 const resetLimit = createRateLimit();
+const socialLimit = createRateLimit();
 
 export const authRouter = Router();
 
@@ -76,4 +80,14 @@ authRouter.post("/forgot-password", forgotLimit, async (request, response) => {
 authRouter.post("/reset-password", resetLimit, async (request, response) => {
   const input = resetPasswordSchema.parse(request.body);
   response.json(await auth.resetPassword(input.phone, input.code, input.newPassword));
+});
+
+authRouter.post("/google", socialLimit, async (request, response) => {
+  const { idToken } = googleSchema.parse(request.body);
+  response.json(await socialAuth.google(idToken));
+});
+
+authRouter.post("/facebook", socialLimit, async (request, response) => {
+  const { accessToken } = facebookSchema.parse(request.body);
+  response.json(await socialAuth.facebook(accessToken));
 });

@@ -71,7 +71,7 @@ export function ForgotPasswordScreen({
       {step === 'phone' ? (
         <>
           <Text style={styles.sub}>
-            Enter your phone number and we'll text you a code.
+            Enter your phone number and we&apos;ll text you a code.
           </Text>
           <TextField
             label="Phone number"

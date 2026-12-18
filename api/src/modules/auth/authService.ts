@@ -7,10 +7,10 @@ import { createAccessToken, createRefreshToken, hashToken } from "./tokens.js";
 import { createOtpCode, hashOtp } from "./otp.js";
 import type { SmsProvider } from "./sms.js";
 
-const publicUser = (user: {
+export const publicUser = (user: {
   id: string;
   fullName: string;
-  phone: string;
+  phone: string | null;
   email: string | null;
   role: "USER" | "ADMIN";
   phoneVerifiedAt: Date | null;
@@ -156,7 +156,7 @@ export function createAuthService(sms: SmsProvider) {
       }
       const user = await prisma.user.findUnique({ where: { phone } });
       const loginError = unauthorized("INVALID_CREDENTIALS", "Invalid phone or password");
-      if (!user || !(await verifyPassword(user.passwordHash, password))) throw loginError;
+      if (!user || !user.passwordHash || !(await verifyPassword(user.passwordHash, password))) throw loginError;
       if (!user.phoneVerifiedAt) throw unauthorized("PHONE_NOT_VERIFIED", "Phone number is not verified");
       if (user.status !== "ACTIVE") throw unauthorized("ACCOUNT_SUSPENDED", "Account is suspended");
 
